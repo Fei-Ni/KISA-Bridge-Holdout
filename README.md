@@ -10,6 +10,9 @@ scene-instruction understanding on a BridgeData V2-derived holdout split.
 | Top-1 Accuracy | **94.3%** | 12 held-out source trajectories, never used for training |
 | Top-3 Accuracy | **100.0%** | Same holdout protocol |
 
+The public GitHub patch and the uploaded artifact hashes were re-tested end-to-end on 2026-07-31.
+The exact output is recorded in [`RESULTS.md`](RESULTS.md).
+
 The published H5 files contain 500 training episodes and 60 holdout episodes. Each episode has
 48 RGB frames at 224×224. They were constructed from 80 training and 12 held-out BridgeData V2
 source trajectories spanning 12 skills.
