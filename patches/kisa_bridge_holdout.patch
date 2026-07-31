@@ -1,0 +1,69 @@
+diff --git a/Models/__init__.py b/Models/__init__.py
+index 75a8445..80bd7ff 100644
+--- a/Models/__init__.py
++++ b/Models/__init__.py
+@@ -1,16 +1,18 @@
+ import torch
+ 
+-from .model_videoliv import VideoLIV
+-from .model_liv import LIV
+-from .model_fliv import FLIV
+-from .model_videor3m import VideoR3M
+-from .model_r3m import R3M
+-from .model_fr3m import FR3M
+ from .model_videoclip import VideoCLIP
+ from .model_clip import CLIP
+-from .model_videovip import VideoVIP
+-from .model_vip import VIP
+-from .model_fvip import FVIP
++# vclip 之外的 backbone(liv/r3m/vip)未安装时惰性失败, 只用 vclip 不受影响
++for _mod, _names in [
++    (".model_videoliv", ["VideoLIV"]), (".model_liv", ["LIV"]), (".model_fliv", ["FLIV"]),
++    (".model_videor3m", ["VideoR3M"]), (".model_r3m", ["R3M"]), (".model_fr3m", ["FR3M"]),
++    (".model_videovip", ["VideoVIP"]), (".model_vip", ["VIP"]), (".model_fvip", ["FVIP"]),
++]:
++    try:
++        _m = __import__(_mod, globals(), locals(), _names, 1)
++        for _n in _names: globals()[_n] = getattr(_m, _n)
++    except Exception:
++        for _n in _names: globals()[_n] = None
+ from .predictor_cvae import cvaePredictor
+ from .predictor_mlp import mlpPredictor
+ 
+diff --git a/Models/model_videoclip.py b/Models/model_videoclip.py
+index b7b7bad..6761c60 100644
+--- a/Models/model_videoclip.py
++++ b/Models/model_videoclip.py
+@@ -11,7 +11,7 @@ from .utils.position_embedding import generate_position_embedding
+ class VideoCLIP(nn.Module):
+     """docstring for FeatureExtractor."""
+ 
+-    def __init__(self, args, device, modelid='RN50'):
++    def __init__(self, args, device, modelid='ViT-B/16'):
+         super(VideoCLIP, self).__init__()
+         self.args = args
+         self.device = device
+diff --git a/utils.py b/utils.py
+index 7326705..3f63328 100644
+--- a/utils.py
++++ b/utils.py
+@@ -262,7 +262,7 @@ def Calculate_Similarity(vFeature:torch.Tensor, tFeature:torch.Tensor, length=No
+         logits = torch.unsqueeze(cosine_sim, dim=-1) #tensor(b,t,1)
+     return logits
+ 
+-def Calculate_Constrastive_Loss(vFeature, tFeature, captionFeature, tau=1.0):
++def Calculate_Constrastive_Loss(vFeature, tFeature, captionFeature, tau=0.1):
+     '''
+     input:
+         vFeature: (b,t,c) - video feature
+@@ -522,6 +522,10 @@ def Calculate_Skill_TOPK(prediction, label, k=1):
+     '''
+     _, top_k_preds = torch.topk(prediction, k=k, dim=-1)
+ 
++    # 修复: label 形状为 (b,t,1) 时 unsqueeze 后与 (b,t,k) 广播成跨帧比较矩阵,
++    # 把逐帧准确率错算成 sum_c freq_pred(c)*freq_label(c)。按文档声明压回 (b,t)。
++    if label.dim() == 3:
++        label = label.squeeze(-1)
+     correct_predictions = torch.any(top_k_preds == label.unsqueeze(-1), dim=-1)
+ 
+     top_k_acc = torch.mean(correct_predictions.float())

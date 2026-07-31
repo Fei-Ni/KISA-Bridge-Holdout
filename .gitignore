@@ -1,0 +1,7 @@
+artifacts/
+third_party/
+.venv/
+__pycache__/
+*.pyc
+*.log
+.DS_Store

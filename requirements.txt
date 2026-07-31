@@ -1,0 +1,9 @@
+einops
+ftfy
+h5py
+matplotlib
+numpy
+regex
+scikit-learn
+tensorboardX
+tqdm
